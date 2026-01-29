@@ -76,6 +76,74 @@ class ListingViewModel: ObservableObject {
             }
         }.resume()
     }
+    
+    func updateListing(_ listing: Listing, completion: @escaping (Bool) -> Void) {
+        guard let url = URL(string: "\(baseURL)/\(listing.id)") else {
+            completion(false)
+            return
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
+
+        do {
+            let data = try JSONEncoder().encode(listing)
+            request.httpBody = data
+        } catch {
+            print("Error encoding listing for update:", error)
+            completion(false)
+            return
+        }
+
+        URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
+            DispatchQueue.main.async {
+                if let error = error {
+                    print("Update listing error:", error)
+                    completion(false)
+                    return
+                }
+
+                guard let httpResponse = response as? HTTPURLResponse,
+                      (200...299).contains(httpResponse.statusCode) else {
+                    completion(false)
+                    return
+                }
+
+                // Refresh the listings from server
+                self?.fetchListings()
+                completion(true)
+            }
+        }.resume()
+    }
+    
+    func deleteListing(_ listing: Listing) {
+        guard let url = URL(string: "\(baseURL)/\(listing.id)") else { return }
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "DELETE"
+        request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
+        
+        URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
+            DispatchQueue.main.async {
+                if let error = error {
+                    print("Delete listing error:", error)
+                    return
+                }
+                
+                guard let httpResponse = response as? HTTPURLResponse,
+                      httpResponse.statusCode == 200 else {
+                    print("Failed to delete listing")
+                    return
+                }
+                
+                // Remove from local list
+                self?.listings.removeAll { $0.id == listing.id }
+            }
+        }.resume()
+    }
+
 }
 
 

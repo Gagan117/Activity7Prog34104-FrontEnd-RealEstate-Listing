@@ -11,16 +11,21 @@ struct ContentView: View {
 
     var body: some View {
         NavigationView {
-            List(viewModel.listings) { listing in
-                VStack(alignment: .leading) {
-                    Text(listing.address)
-                        .font(.headline)
-                    Text("Price: \(listing.price) • Realtor: \(listing.realtor)")
-                        .font(.subheadline)
-                    Text("Bedrooms: \(listing.bedrooms), Bathrooms: \(listing.bathrooms), Sqft: \(listing.sqft), Year: \(listing.yearBuilt)")
-                        .font(.caption)
-                        .foregroundColor(.gray)
+            List {
+                ForEach(viewModel.listings) { listing in
+                    NavigationLink(destination: EditListingView(viewModel: viewModel, listing: listing)) {
+                        VStack(alignment: .leading) {
+                            Text(listing.address)
+                                .font(.headline)
+                            Text("Price: \(listing.price) • Realtor: \(listing.realtor)")
+                                .font(.subheadline)
+                            Text("Bedrooms: \(listing.bedrooms), Bathrooms: \(listing.bathrooms), Sqft: \(listing.sqft), Year: \(listing.yearBuilt)")
+                                .font(.caption)
+                                .foregroundColor(.gray)
+                        }
+                    }
                 }
+                .onDelete(perform: deleteListing) // ← swipe-to-delete
             }
             .navigationTitle("Listings")
             .toolbar {
@@ -30,10 +35,20 @@ struct ContentView: View {
             }
         }
         .onAppear {
-            viewModel.fetchListings() // Load existing listings from the backend
+            viewModel.fetchListings()
+        }
+    }
+
+    // Delete function
+    private func deleteListing(at offsets: IndexSet) {
+        offsets.forEach { index in
+            let listing = viewModel.listings[index]
+            viewModel.deleteListing(listing) // call the delete function from view model
         }
     }
 }
+
+
 
 
 
